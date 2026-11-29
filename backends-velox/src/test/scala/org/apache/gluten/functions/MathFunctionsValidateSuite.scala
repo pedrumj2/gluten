@@ -22,6 +22,7 @@ import org.apache.gluten.execution.{BatchScanExecTransformer, ProjectExecTransfo
 import org.apache.spark.SparkConf
 import org.apache.spark.sql.Row
 import org.apache.spark.sql.catalyst.expressions.{RoundCeil, RoundFloor}
+import org.apache.spark.sql.execution.ProjectExec
 import org.apache.spark.sql.functions.col
 import org.apache.spark.sql.internal.SQLConf
 import org.apache.spark.sql.types.DecimalType
@@ -46,9 +47,9 @@ class MathFunctionsValidateSuiteAnsiOn extends FunctionsValidateSuite {
 
   test("try_divide") {
     runQueryAndCompare(
-      "select try_divide(cast(l_orderkey as int), 0) from lineitem",
+      "select try_divide(cast(string_field1 as int), int_field1 - 1) from datatab",
       noFallBack = false) {
-      _ => // Spark would always cast inputs to double for this function.
+      checkSparkPlan[ProjectExec]
     }
   }
 
@@ -513,9 +514,14 @@ class MathFunctionsValidateSuite extends FunctionsValidateSuite {
 
   test("try_divide") {
     runQueryAndCompare(
-      "select try_divide(cast(l_orderkey as int), 0) from lineitem",
-      noFallBack = false) {
-      _ => // Spark would always cast inputs to double for this function.
+      "select try_divide(cast(l_orderkey as int), 0), try_divide(l_orderkey, l_linenumber - 1)" +
+        " from lineitem") {
+      checkGlutenPlan[ProjectExecTransformer]
+    }
+    runQueryAndCompare(
+      "select try_divide(double_field1, -0.0D), try_divide(double_field1, cast(null as double))" +
+        " from datatab") {
+      checkGlutenPlan[ProjectExecTransformer]
     }
   }
 

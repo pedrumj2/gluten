@@ -144,7 +144,8 @@ class VeloxSparkPlanExecApi extends SparkPlanExecApi with Logging {
 
   /**
    * Map arithmetic expr to different functions based on EvalMode: substraitExprName by default,
-   * checkArithmeticExprName in ANSI mode, and Velox's try_ function in TRY mode.
+   * checkArithmeticExprName in ANSI mode, and Velox's try_ function in TRY mode, except for a
+   * TRY-mode Divide on doubles, which maps to substraitExprName.
    */
   override def genArithmeticTransformer(
       substraitExprName: String,
@@ -152,7 +153,9 @@ class VeloxSparkPlanExecApi extends SparkPlanExecApi with Logging {
       right: ExpressionTransformer,
       original: Expression,
       checkArithmeticExprName: String): ExpressionTransformer = {
-    if (ExpressionUtils.withTryEvalMode(original)) {
+    if (canMapTryDivideToDivide(original)) {
+      GenericExpressionTransformer(substraitExprName, Seq(left, right), original)
+    } else if (ExpressionUtils.withTryEvalMode(original)) {
       original.dataType match {
         case LongType | IntegerType | ShortType | ByteType =>
         case _ =>
@@ -180,6 +183,17 @@ class VeloxSparkPlanExecApi extends SparkPlanExecApi with Logging {
     } else {
       GenericExpressionTransformer(substraitExprName, Seq(left, right), original)
     }
+  }
+
+  /**
+   * In Spark, a TRY-mode Divide on doubles behaves like a default-mode Divide: a zero divisor
+   * returns NULL, and double division cannot overflow. With ANSI on, Spark skips a dividend that
+   * would throw for a zero or NULL divisor while Velox evaluates it, so that case stays on the JVM.
+   */
+  private def canMapTryDivideToDivide(expr: Expression): Boolean = expr match {
+    case d: Divide =>
+      ExpressionUtils.withTryEvalMode(d) && d.dataType == DoubleType && !SQLConf.get.ansiEnabled
+    case _ => false
   }
 
   /**
