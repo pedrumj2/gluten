@@ -417,6 +417,8 @@ object VeloxBackendSettings extends BackendSettingsApi {
     }
   }
 
+  override def supportConstantComplexTypeInParquetWrite(): Boolean = true
+
   override def supportSortExec(): Boolean = true
 
   override def supportSortMergeJoinExec(): Boolean = {

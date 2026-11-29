@@ -237,8 +237,11 @@ case class WriteFilesExecTransformer(
       case p: Project if p.projectList.exists(isConstantComplexType) => true
     }.isDefined
 
-    // TODO: Currently Velox doesn't support Parquet write of constant with complex data type.
-    if (fileFormat.isInstanceOf[ParquetFileFormat] && hasConstantComplexType) {
+    if (
+      fileFormat.isInstanceOf[ParquetFileFormat] &&
+      !BackendsApiManager.getSettings.supportConstantComplexTypeInParquetWrite() &&
+      hasConstantComplexType
+    ) {
       return ValidationResult.failed(
         "Unsupported native parquet write: " +
           "complex data type with constant")

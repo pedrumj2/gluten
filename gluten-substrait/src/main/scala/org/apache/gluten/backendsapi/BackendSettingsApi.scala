@@ -58,6 +58,9 @@ trait BackendSettingsApi {
       isPartitionedTable: Boolean,
       options: Map[String, String]): ValidationResult = ValidationResult.succeeded
 
+  /** Whether the native Parquet writer can write a column that holds a constant array or map. */
+  def supportConstantComplexTypeInParquetWrite(): Boolean = false
+
   def supportNativeMetadataColumns(): Boolean = true
 
   def supportNativeRowIndexColumn(): Boolean = true
