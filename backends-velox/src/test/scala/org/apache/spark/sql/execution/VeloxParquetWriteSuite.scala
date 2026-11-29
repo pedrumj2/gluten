@@ -91,14 +91,13 @@ class VeloxParquetWriteSuite extends VeloxWholeStageTransformerSuite with WriteU
     }
   }
 
-  test("test Array(Struct) fallback") {
+  test("test Array(Struct) constant") {
     withTempPath {
       f =>
         val path = f.getCanonicalPath
-        // TODO: maybe remove constant complex type restriction (Spark 3.4+)
         checkNativeWrite(
-          s"INSERT OVERWRITE DIRECTORY '$path' USING PARQUET SELECT array(struct(1), null) as var1",
-          expectNative = false)
+          s"INSERT OVERWRITE DIRECTORY '$path' USING PARQUET SELECT array(struct(1), null) as var1")
+        checkAnswer(spark.read.parquet(path), Row(Seq(Row(1), null)))
     }
   }
 
@@ -201,23 +200,27 @@ class VeloxParquetWriteSuite extends VeloxWholeStageTransformerSuite with WriteU
   test("test insert into with array type") {
     withTable("t", "src") {
       spark.sql("CREATE TABLE src (ids ARRAY<INT>) USING PARQUET")
-      // TODO: maybe remove constant complex type restriction (Spark 3.4+)
-      checkNativeWrite(
-        "INSERT INTO src SELECT array(1, 2, 3)",
-        expectNative = false)
+      checkNativeWrite("INSERT INTO src SELECT array(1, 2, 3)")
       spark.sql("CREATE TABLE t (ids ARRAY<INT>) USING PARQUET")
       checkNativeWrite("INSERT INTO t SELECT ids FROM src")
       checkAnswer(spark.table("t"), Row(Seq(1, 2, 3)))
     }
   }
 
+  test("test insert into with coalesce to an empty array") {
+    withTable("t", "src") {
+      spark.sql("CREATE TABLE src (ids ARRAY<INT>) USING PARQUET")
+      spark.sql("INSERT INTO src VALUES (array(1, 2)), (null)")
+      spark.sql("CREATE TABLE t (ids ARRAY<INT>) USING PARQUET")
+      checkNativeWrite("INSERT INTO t SELECT coalesce(ids, array()) FROM src")
+      checkAnswer(spark.table("t"), Seq(Row(Seq(1, 2)), Row(Seq.empty)))
+    }
+  }
+
   test("test insert into with map type") {
     withTable("t", "src") {
       spark.sql("CREATE TABLE src (kv MAP<STRING, INT>) USING PARQUET")
-      // TODO: maybe remove constant complex type restriction (Spark 3.4+)
-      checkNativeWrite(
-        "INSERT INTO src SELECT map('a', 1, 'b', 2)",
-        expectNative = false)
+      checkNativeWrite("INSERT INTO src SELECT map('a', 1, 'b', 2)")
       spark.sql("CREATE TABLE t (kv MAP<STRING, INT>) USING PARQUET")
       checkNativeWrite("INSERT INTO t SELECT kv FROM src")
       checkAnswer(spark.table("t"), Row(Map("a" -> 1, "b" -> 2)))
