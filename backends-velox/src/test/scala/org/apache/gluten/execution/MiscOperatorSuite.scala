@@ -374,6 +374,25 @@ class MiscOperatorSuite extends VeloxWholeStageTransformerSuite with AdaptiveSpa
     checkLengthAndPlan(df, 7)
   }
 
+  test("window expression with a range frame over a literal or partition key") {
+    runQueryAndCompare(
+      "select max(l_partkey) over" +
+        " (partition by 1 order by l_linenumber" +
+        " RANGE BETWEEN CURRENT ROW AND 1 FOLLOWING) from lineitem ") {
+      checkSparkPlan[WindowExecTransformer]
+    }
+
+    Seq("partition by 1 order by cast(1 as int)", "partition by l_suppkey order by l_suppkey")
+      .foreach {
+        spec =>
+          runQueryAndCompare(
+            s"select max(l_partkey) over ($spec" +
+              " RANGE BETWEEN CURRENT ROW AND 1 FOLLOWING) from lineitem ") {
+            checkSparkPlan[WindowExec]
+          }
+      }
+  }
+
   test("window expression") {
     runQueryAndCompare(
       "select max(l_partkey) over" +

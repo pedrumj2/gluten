@@ -445,7 +445,10 @@ object VeloxBackendSettings extends BackendSettingsApi {
             case _ => throw new GlutenNotSupportException(s"$func is not supported.")
           }
 
-          def checkLimitations(swf: SpecifiedWindowFrame, orderSpec: Seq[SortOrder]): Unit = {
+          def checkLimitations(
+              swf: SpecifiedWindowFrame,
+              orderSpec: Seq[SortOrder],
+              partitionSpec: Seq[Expression]): Unit = {
             def doCheck(bound: Expression): Unit = {
               bound match {
                 case _: SpecialFrameBoundary =>
@@ -468,6 +471,19 @@ object VeloxBackendSettings extends BackendSettingsApi {
                             "Only integral type & date type are" +
                               " supported for sort key when literal bound type is used!")
                       })
+                  // Velox compares the frame boundary with exactly one sort key column. A literal
+                  // sort key has no column of its own, and a sort key that is also a partition key
+                  // is dropped from the sort keys.
+                  orderSpec.foreach(
+                    order =>
+                      if (
+                        order.child.foldable ||
+                        partitionSpec.exists(_.semanticEquals(order.child))
+                      ) {
+                        throw new GlutenNotSupportException(
+                          "A literal sort key or a sort key that is also a partition key" +
+                            " is not supported when literal bound type is used!")
+                      })
                   WindowFunctionsBuilder.checkRangeFrameLiteralBound(e)
                 case _ =>
               }
@@ -480,7 +496,10 @@ object VeloxBackendSettings extends BackendSettingsApi {
             case swf: SpecifiedWindowFrame =>
               swf.frameType match {
                 case RangeFrame =>
-                  checkLimitations(swf, windowExpression.windowSpec.orderSpec)
+                  checkLimitations(
+                    swf,
+                    windowExpression.windowSpec.orderSpec,
+                    windowExpression.windowSpec.partitionSpec)
                 case _ =>
               }
             case _ =>
