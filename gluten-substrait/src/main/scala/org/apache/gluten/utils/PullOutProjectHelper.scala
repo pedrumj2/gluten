@@ -182,7 +182,11 @@ trait PullOutProjectHelper {
         } else {
           orderSpec.child
         }
-        val boundary = Add(orderExpr, bound)
+        // Spark flips the sign of the offset when the order is descending.
+        val boundary = orderSpec.direction match {
+          case Ascending => Add(orderExpr, bound)
+          case Descending => Subtract(orderExpr, bound)
+        }
         // Keyed by the boundary, not the bound, which can equal a literal partition key.
         val a = expressionMap
           .getOrElseUpdate(boundary.canonicalized, Alias(boundary, generatePreAliasName)())
@@ -207,8 +211,8 @@ trait PullOutProjectHelper {
     (needPreComputeRangeFrameBoundary(swf.lower) || needPreComputeRangeFrameBoundary(swf.upper))
   }
 
-  // The pre-computed boundary is the order key plus the bound, so the bound has to be of an
-  // integral type too. A date key with an interval bound, for one, stays as it is and falls back.
+  // The pre-computed boundary is the order key plus or minus the bound, so the bound has to be
+  // integral too. A date key with an interval bound, for one, stays as it is and falls back.
   private def canPreComputeRangeFrame(
       swf: SpecifiedWindowFrame,
       sortOrders: Seq[SortOrder]): Boolean = {
