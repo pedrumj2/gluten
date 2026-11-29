@@ -393,6 +393,44 @@ class MiscOperatorSuite extends VeloxWholeStageTransformerSuite with AdaptiveSpa
       }
   }
 
+  test("window expression with a descending range frame") {
+    Seq(
+      "RANGE BETWEEN 6 PRECEDING AND 2 FOLLOWING",
+      "RANGE BETWEEN 6 PRECEDING AND 3 PRECEDING",
+      "RANGE BETWEEN 3 FOLLOWING AND 6 FOLLOWING").foreach {
+      frame =>
+        runQueryAndCompare(
+          "select max(l_partkey) over" +
+            s" (partition by l_suppkey order by l_orderkey desc $frame) from lineitem ") {
+          checkSparkPlan[WindowExecTransformer]
+        }
+    }
+
+    runQueryAndCompare(
+      "select max(l_partkey) over" +
+        " (partition by l_suppkey order by l_commitdate desc" +
+        " RANGE BETWEEN 1 PRECEDING AND CURRENT ROW) from lineitem ") {
+      checkSparkPlan[WindowExecTransformer]
+    }
+
+    runQueryAndCompare(
+      "select max(l_partkey) over" +
+        " (partition by 1 order by l_linenumber desc" +
+        " RANGE BETWEEN CURRENT ROW AND 1 FOLLOWING) from lineitem ") {
+      checkSparkPlan[WindowExecTransformer]
+    }
+
+    runQueryAndCompare(
+      "select max(l_partkey) over" +
+        " (partition by l_suppkey order by l_orderkey" +
+        " RANGE BETWEEN 2 PRECEDING AND CURRENT ROW), " +
+        "min(l_partkey) over" +
+        " (partition by l_suppkey order by l_orderkey desc" +
+        " RANGE BETWEEN 2 PRECEDING AND CURRENT ROW) from lineitem ") {
+      df => checkGlutenPlanCount[WindowExecTransformer](df, 2)
+    }
+  }
+
   test("window expression") {
     runQueryAndCompare(
       "select max(l_partkey) over" +

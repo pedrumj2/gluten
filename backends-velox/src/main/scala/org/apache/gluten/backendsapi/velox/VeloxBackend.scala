@@ -31,7 +31,7 @@ import org.apache.gluten.substrait.rel.LocalFilesNode.ReadFileFormat.{DwrfReadFo
 import org.apache.gluten.utils._
 
 import org.apache.spark.sql.catalyst.catalog.BucketSpec
-import org.apache.spark.sql.catalyst.expressions.{Alias, CumeDist, DenseRank, Descending, Expression, Lag, Lead, NamedExpression, NthValue, NTile, PercentRank, RangeFrame, Rank, RowNumber, SortOrder, SpecialFrameBoundary, SpecifiedWindowFrame}
+import org.apache.spark.sql.catalyst.expressions.{Alias, CumeDist, DenseRank, Expression, Lag, Lead, NamedExpression, NthValue, NTile, PercentRank, RangeFrame, Rank, RowNumber, SortOrder, SpecialFrameBoundary, SpecifiedWindowFrame}
 import org.apache.spark.sql.catalyst.expressions.aggregate.{AggregateExpression, ApproximatePercentile, Count, HyperLogLogPlusPlus, Percentile}
 import org.apache.spark.sql.catalyst.plans.{JoinType, LeftOuter, RightOuter}
 import org.apache.spark.sql.catalyst.util.{CaseInsensitiveMap, CharVarcharUtils}
@@ -453,15 +453,6 @@ object VeloxBackendSettings extends BackendSettingsApi {
               bound match {
                 case _: SpecialFrameBoundary =>
                 case e if e.foldable =>
-                  orderSpec.foreach(
-                    order =>
-                      order.direction match {
-                        case Descending =>
-                          throw new GlutenNotSupportException(
-                            "DESC order is not supported when" +
-                              " literal bound type is used!")
-                        case _ =>
-                      })
                   orderSpec.foreach(
                     order =>
                       order.dataType match {
