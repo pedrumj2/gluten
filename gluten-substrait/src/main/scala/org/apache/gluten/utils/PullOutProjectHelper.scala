@@ -182,10 +182,10 @@ trait PullOutProjectHelper {
         } else {
           orderSpec.child
         }
+        val boundary = Add(orderExpr, bound)
+        // Keyed by the boundary, not the bound, which can equal a literal partition key.
         val a = expressionMap
-          .getOrElseUpdate(
-            bound.canonicalized,
-            Alias(Add(orderExpr, bound), generatePreAliasName)())
+          .getOrElseUpdate(boundary.canonicalized, Alias(boundary, generatePreAliasName)())
         PreComputeRangeFrameBound(a.asInstanceOf[Alias], bound)
     }
   }
