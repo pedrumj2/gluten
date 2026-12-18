@@ -361,8 +361,6 @@ class VeloxTestSettings extends BackendTestSettings {
     // Rewrite in Gluten to replace Seq with Array
     .exclude("Shuffle")
     .excludeGlutenTest("Shuffle")
-    // Rewrite
-    .exclude("MapFromEntries")
     .exclude(
       "SPARK-59602: array set operations normalize special floating-point values"
     ) // GLUTEN-13517 Spark 4.3 UT enablement
