@@ -1710,11 +1710,7 @@ class VeloxTestSettings extends BackendTestSettings {
   enableSuite[GlutenTimestampNanosWindowAnsiOffSuite]
   enableSuite[GlutenTimestampNanosWindowAnsiOnSuite]
   enableSuite[GlutenDeltaBasedMergeIntoTableSuite]
-    // Replaced by Gluten versions that handle wrapped exceptions
-    .excludeByPrefix("merge cardinality check with")
   enableSuite[GlutenDeltaBasedMergeIntoTableUpdateAsDeleteAndInsertSuite]
-    // Replaced by Gluten versions that handle wrapped exceptions
-    .excludeByPrefix("merge cardinality check with")
   enableSuite[GlutenDeltaBasedRowLevelOperationCatalystRuntimeFilterSuite]
   enableSuite[GlutenDeltaBasedUpdateAsDeleteAndInsertTableSuite]
     // Velox assert_not_null's error does not name the field, so walkedTypePath is empty
@@ -1729,8 +1725,6 @@ class VeloxTestSettings extends BackendTestSettings {
     // Rewritten in GlutenUpdateTableSuiteBase.
     .exclude("update with constraint violation and transactional checks")
   enableSuite[GlutenGroupBasedMergeIntoTableSuite]
-    // Replaced by Gluten versions that handle wrapped exceptions
-    .excludeByPrefix("merge cardinality check with")
   enableSuite[GlutenGroupBasedRowLevelOperationCatalystRuntimeFilterSuite]
   enableSuite[GlutenFileSourceCustomMetadataStructSuite]
   enableSuite[GlutenParquetFileMetadataStructRowIndexSuite]
