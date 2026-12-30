@@ -1121,11 +1121,7 @@ class VeloxTestSettings extends BackendTestSettings {
     // Rewrite as it checks spark plan.
     .excludeByPrefix("SPARK-26893")
     .exclude("SPARK-36280: Remove redundant aliases after RewritePredicateSubquery")
-    .excludeByPrefix("SPARK-51738")
-    .exclude("non-aggregated correlated scalar subquery")
-    .exclude("SPARK-18504 extra GROUP BY column in correlated scalar subquery is not permitted")
     .exclude("SPARK-43402: FileSourceScanExec supports push down data filter with scalar subquery")
-    .exclude("SPARK-51738: IN subquery with struct type")
   enableSuite[GlutenTypedImperativeAggregateSuite]
   enableSuite[GlutenUnwrapCastInComparisonEndToEndSuite]
   enableSuite[GlutenXPathFunctionsSuite]
