@@ -518,8 +518,6 @@ class VeloxTestSettings extends BackendTestSettings {
     // Rewrite for Gluten. Change details are in the inline comments in individual tests.
     .excludeByPrefix("determining the number of reducers")
   enableSuite[GlutenExchangeSuite]
-    // ColumnarShuffleExchangeExec does not support doExecute() method
-    .exclude("shuffling UnsafeRows in exchange")
     // This test will re-run in GlutenExchangeSuite with shuffle partitions > 1
     .exclude("Exchange reuse across the whole plan")
   enableSuite[GlutenReplaceHashWithSortAggSuite]
@@ -561,15 +559,9 @@ class VeloxTestSettings extends BackendTestSettings {
     .exclude("disable bucketing when the output doesn't contain all bucketing columns")
     .excludeByPrefix("bucket coalescing is applied when join expressions match")
   enableSuite[GlutenBucketedWriteWithoutHiveSupportSuite]
-    .exclude("write bucketed data")
-    .exclude("write bucketed data with sortBy")
-    .exclude("write bucketed data without partitionBy")
-    .exclude("write bucketed data without partitionBy with sortBy")
-    .exclude("write bucketed data with bucketing disabled")
   enableSuite[GlutenCreateTableAsSelectSuite]
     // TODO Gluten can not catch the spark exception in Driver side.
     .exclude("CREATE TABLE USING AS SELECT based on the file without write permission")
-    .exclude("create a table, drop it and create another one with the same name")
   enableSuite[GlutenDDLSourceLoadSuite]
   disableSuite[GlutenDisableUnnecessaryBucketedScanWithoutHiveSupportSuite](
     "GLUTEN-4893: Vanilla UT checks scan operator by exactly matching the class type")
@@ -607,8 +599,6 @@ class VeloxTestSettings extends BackendTestSettings {
   enableSuite[GlutenColumnExpressionSuite]
   enableSuite[GlutenComplexTypeSuite]
   enableSuite[GlutenConfigBehaviorSuite]
-    // Will be fixed by cleaning up ColumnarShuffleExchangeExec.
-    .exclude("SPARK-22160 spark.sql.execution.rangeExchange.sampleSizePerPartition")
     // Gluten columnar operator will have different number of jobs
     .exclude("SPARK-40211: customize initialNumPartitions for take")
   enableSuite[GlutenCountMinSketchAggQuerySuite]
@@ -636,9 +626,6 @@ class VeloxTestSettings extends BackendTestSettings {
   enableSuite[GlutenDataFrameAsOfJoinSuite]
   enableSuite[GlutenDataFrameComplexTypeSuite]
   enableSuite[GlutenDataFrameFunctionsSuite]
-    // blocked by Velox-5768
-    .exclude("aggregate function - array for primitive type containing null")
-    .exclude("aggregate function - array for non-primitive type")
     // Rewrite this test because Velox sorts rows by key for primitive data types, which disrupts the original row sequence.
     .exclude("map_zip_with function - map of primitive types")
   enableSuite[GlutenDataFrameHintSuite]
@@ -651,11 +638,6 @@ class VeloxTestSettings extends BackendTestSettings {
       "replace nan with double"
     )
   enableSuite[GlutenDataFramePivotSuite]
-    // substring issue
-    .exclude("pivot with column definition in groupby")
-    // array comparison not supported for values that contain nulls
-    .exclude(
-      "pivot with null and aggregate type not supported by PivotFirst returns correct result")
   enableSuite[GlutenDataFrameRangeSuite]
     .exclude("SPARK-20430 Initialize Range parameters in a driver side")
     .excludeByPrefix("Cancelling stage in a query with Range")
@@ -677,12 +659,8 @@ class VeloxTestSettings extends BackendTestSettings {
        */
       "repartitionByRange",
       "distributeBy and localSort",
-      // Mismatch when max NaN and infinite value
-      "NaN is greater than all other non-NaN numeric values",
       // Rewrite this test because the describe functions creates unmatched plan.
       "describe",
-      // decimal failed ut.
-      "SPARK-22271: mean overflows and returns null for some decimal variables",
       // Result depends on the implementation for nondeterministic expression rand.
       // Not really an issue.
       "SPARK-9083: sort with non-deterministic expressions"
@@ -710,11 +688,6 @@ class VeloxTestSettings extends BackendTestSettings {
       "SPARK-45543: InferWindowGroupLimit causes bug if the other window functions" +
         " haven't the same window frame as the rank-like functions")
   enableSuite[GlutenDataFrameWindowFramesSuite]
-    // Local window fixes are not added.
-    .exclude("range between should accept int/long values as boundary")
-    .exclude("unbounded preceding/following range between with aggregation")
-    .exclude("sliding range between with aggregation")
-    .exclude("store and retrieve column stats in different time zones")
   enableSuite[GlutenDataFrameWriterV2Suite]
   enableSuite[GlutenDatasetAggregatorSuite]
   enableSuite[GlutenDatasetCacheSuite]
@@ -833,8 +806,6 @@ class VeloxTestSettings extends BackendTestSettings {
     .exclude("SPARK-36280: Remove redundant aliases after RewritePredicateSubquery")
   enableSuite[GlutenTypedImperativeAggregateSuite]
   enableSuite[GlutenUnwrapCastInComparisonEndToEndSuite]
-    // Rewrite with NaN test cases excluded.
-    .exclude("cases when literal is max")
   enableSuite[GlutenXPathFunctionsSuite]
   enableSuite[GlutenFallbackSuite]
   enableSuite[GlutenHashAggregationQuerySuite]
